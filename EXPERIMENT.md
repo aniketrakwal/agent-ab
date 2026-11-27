@@ -45,7 +45,7 @@ between designs. **Current meaning:**
 - **Decision rule:** roll out the fixed docs only if there is a >=95% chance (Flagsmith's "chance to beat control") that
   the fixed arm beats control on `integration_passed`, AND `tokens_used` is not clearly worse.
 - **"Not clearly worse", defined now:** the fixed arm's mean tokens is at most 110% of control's mean, and the Flagsmith
-  dashboard does not show a >=95% chance that the fixed arm uses more tokens. (Pilot 4 for reference: 1673 vs 1614, +3.7%.)
+  dashboard does not show a >=95% chance that the fixed arm uses more tokens. (Pilot 4 for reference: 1673 vs 1614, +3.7%.) **Amended: the dashboard condition was dropped, see Deviations.**
 
 ## Sample size, run IDs, stop condition
 - **Run IDs `run-0001` to `run-0400`, 400 runs, all in ONE Pacific quota day.** Flagsmith splits them at random,
@@ -67,6 +67,26 @@ between designs. **Current meaning:**
   breakdown per variant, mean tokens per variant, and the arm split.
 - Expected shape, from the pilots: control near 0% (it follows the docs and loses its events), fixed docs near 100%.
   That is a strong, mechanism-driven effect; the experiment confirms it and measures it on a larger sample.
+
+## Deviations
+Changes made to this pre-registration after it was committed (`d84b442`, 2026-11-27 13:40 IST). Each is recorded here,
+before the Production run starts and before any Production data exists, so none can depend on Production results.
+
+### D1: the token guardrail is the 110% mean ratio only (2026-11-27)
+- **What changed.** The decision rule's guardrail was "the fixed arm's mean tokens is at most 110% of control's mean, AND
+  the Flagsmith dashboard does not show a >=95% chance that the fixed arm uses more tokens". The second condition is
+  **dropped**. The guardrail is now only the 110% mean ratio, computed by `analyse.py` from `results.csv` (its "Token
+  check" line).
+- **Reason.** Flagsmith's experiment wizard allows only one primary metric (`integration_passed`), so `tokens_used` cannot
+  be attached to the experiment and the dashboard cannot evaluate it. A condition that cannot be evaluated cannot be part of
+  the rule.
+- **Decision rule as it stands now.** Roll out the fixed docs only if (a) the Flagsmith dashboard shows a >=95% chance that
+  the fixed arm beats control on `integration_passed`, AND (b) the fixed arm's mean `tokens_used` is at most 110% of
+  control's mean per `analyse.py`.
+- **What this costs.** The token guardrail is a point estimate with no uncertainty interval, so it is weaker than the
+  original. `tokens_used` events are still recorded for every run and are still reported by `analyse.py`.
+- **Unchanged.** Primary metric, hypothesis, design, run IDs `run-0001`..`run-0400`, stop condition and everything in
+  "Rules once Production starts".
 
 ## History: what the pilots found, and why the design changed
 Model for all pilots: Gemini 3.5 Flash Lite. All counts are for the Pilot environment.
