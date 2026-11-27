@@ -8,14 +8,18 @@ Deadline: Sunday 29 Nov 2026, 8 PM IST. Team of 2.
 Run a real A/B test with Flagsmith Experimentation where each "user" is one AI coding run.
 We test which version of instructions makes an AI correctly add a Flagsmith experiment to a small app.
 
-- **Control (`control`)**: the code-change step (step 7) and the warnings section from Flagsmith's official
-  agent prompt, copied verbatim from
-  `docs/docs/experimentation/set-up-with-a-coding-agent.mdx` in github.com/Flagsmith/flagsmith.
-- **Variant (`with_example`)**: identical text plus ONE short, complete Python example
-  (init with events enabled → get experiment flag for an identified user → track event → make sure events are
-  sent before exit). This must be the ONLY difference.
-- **Hypothesis**: adding one complete code example raises the share of runs whose code actually delivers the
-  exposure and conversion events to Flagsmith.
+**Current design (Design 3, 2026-11-27; see EXPERIMENT.md for why it changed twice).**
+
+- Both arms get: the official prompt (step 7 + warnings, `prompts/control.md`, verbatim from
+  `docs/docs/experimentation/set-up-with-a-coding-agent.mdx` in github.com/Flagsmith/flagsmith) + a Python docs file +
+  `task.md` + `checkout.py`. No code example in either arm.
+- **Control (`control`)**: docs as published, `prompts/docs_python.md` (verbatim from `run-an-experiment.mdx`, includes
+  the note recommending `max_buffer_items=1`).
+- **Variant (key `with_example`, meaning "docs fixed")**: `prompts/docs_python_fixed.md`, identical except that note is
+  replaced by: use the default buffer, call `flush_events()` then `close()` before exit, don't set `max_buffer_items=1`.
+  The buffering note must be the ONLY difference. The key `with_example` is kept because the flag is locked.
+- **Hypothesis**: the docs fix raises the share of runs whose code actually delivers the exposure and conversion
+  events to Flagsmith (the published advice triggers the SDK bug in FINDINGS.md F1).
 
 ## Naming contract (do not change without telling the whole team)
 
@@ -27,7 +31,7 @@ We test which version of instructions makes an AI correctly add a Flagsmith expe
 | Task flag (Sandbox) | `checkout_button` |
 | Task conversion event | `purchase_completed` |
 | Run IDs | `run-0001`… (Production), `pilot-0001`… (Pilot) |
-| Prompt files | `prompts/control.md`, `prompts/with_example.md` |
+| Prompt files | `prompts/control.md` (both arms), `prompts/docs_python.md` (control), `prompts/docs_python_fixed.md` (`with_example` = docs fixed); `prompts/with_example.md` retired |
 | Results file | `results.csv`: `run_id,variant,passed,failed_check,tokens,duration_s` |
 
 ## Environments (self-hosted Flagsmith, http://localhost:8000)
@@ -36,7 +40,7 @@ We test which version of instructions makes an AI correctly add a Flagsmith expe
   Needs `checkout_button` as a multivariate flag with a running experiment and a `purchase_completed` metric,
   otherwise no exposures are recorded.
 - **Pilot**: 20 runs per version to calibrate difficulty. Data not used in the final result.
-- **Production**: the real experiment (300 runs per version).
+- **Production**: the real experiment (>=200 runs per version; 450 runs in one quota day).
 
 Each environment: Environment Settings → Warehouse → **Flagsmith database** → Enable.
 SDK settings for self-hosted + Flagsmith database:
@@ -59,9 +63,9 @@ Conversion event: `purchase_completed`. The Flagsmith instance is self-hosted at
 environment key in env var `FLAGSMITH_ENV_KEY`. The user ID is the `user_id` argument. Return the complete
 modified `checkout.py` only."
 
-### 3. `prompts/` (the two versions)
-- The example in `with_example.md` must use DIFFERENT names (e.g. flag `pricing_banner`, event `signup_completed`)
-  so it is an example, not the answer.
+### 3. `prompts/`
+- `control.md`: step 7 + warnings, given to both arms. `docs_python.md` / `docs_python_fixed.md`: the only difference
+  between arms (the buffering note). `with_example.md` (29-line example) was used in Pilot 1 and 2 and is retired.
 
 ### 4. `grader.py`
 - Input: generated `checkout.py`, run ID.
@@ -115,8 +119,8 @@ here in one way: our own `run_trials.py` must not use `max_buffer_items=1`, and 
 - Keys only in `.env` (gitignored). Never print keys.
 - Don't start the Production experiment until `run_trials.py` passes a full end-to-end test in Pilot
   (starting locks the flag).
-- Commit `EXPERIMENT.md` (hypothesis, metrics, 300 per version, decision rule, stop condition) BEFORE the
-  Production run. Decision rule: roll out `with_example` only if it has ≥95% chance to beat control on
+- Commit `EXPERIMENT.md` (hypothesis, metrics, 200+ per version, decision rule, stop condition) BEFORE the
+  Production run. Decision rule: roll out the fixed docs (`with_example`) only if it has ≥95% chance to beat control on
   `integration_passed` and `tokens_used` is not clearly worse.
 - Never change prompts, task, model or grader once the Production run starts.
 
@@ -125,4 +129,4 @@ here in one way: our own `run_trials.py` must not use `max_buffer_items=1`, and 
 2. Grader passes calibration.
 3. One full trial end to end in Pilot.
 4. Pilot: 20 per version → check pass rates are not ~0% or ~100%.
-5. Commit EXPERIMENT.md → Production run (600) → analysis.
+5. Commit EXPERIMENT.md → Production run (450 runs, one quota day) → analysis.
