@@ -69,8 +69,10 @@ between designs. **Current meaning:**
   That is a strong, mechanism-driven effect; the experiment confirms it and measures it on a larger sample.
 
 ## Deviations
-Changes made to this pre-registration after it was committed (`d84b442`, 2026-11-27 13:40 IST). Each is recorded here,
-before the Production run starts and before any Production data exists, so none can depend on Production results.
+Changes to this pre-registration after it was committed (`d84b442`, 2026-11-27 13:40 IST), and things that went differently
+from the plan. **D1** is a rule change, recorded before the Production run started and before any Production data
+existed. **D2 to D4** describe what happened during execution and were recorded after the run finished; none of them
+changes the design, the code, the prompts, the grader or the results.
 
 ### D1: the token guardrail is the 110% mean ratio only (2026-11-27)
 - **What changed.** The decision rule's guardrail was "the fixed arm's mean tokens is at most 110% of control's mean, AND
@@ -87,6 +89,49 @@ before the Production run starts and before any Production data exists, so none 
   original. `tokens_used` events are still recorded for every run and are still reported by `analyse.py`.
 - **Unchanged.** Primary metric, hypothesis, design, run IDs `run-0001`..`run-0400`, stop condition and everything in
   "Rules once Production starts".
+
+### D2: laptop freeze, restart and resume with 2 workers (2026-11-27)
+- **What happened.** Production started at about 16:25 IST with the default `--concurrency 4`. The laptop froze; the last
+  logged LLM request was at 16:39 IST. After the restart, Flagsmith was brought back with `docker compose up -d` (health
+  check 200, events table intact). `results.csv` was intact: 177 rows (`run-0001`..`run-0178` except `run-0175`), no partial
+  line, no duplicate IDs.
+- **In flight at the freeze:** 4 runs (`run-0175`, `run-0179`, `run-0180`, `run-0183`) had made their LLM call but wrote no
+  result. Their 4 requests count toward the quota (404 of 450 requests used, all in one Pacific quota day).
+- **Resume.** The same command (`--env production --n 400`) with `--concurrency 2` to reduce load. Run IDs already in
+  `results.csv` are skipped, so the 223 missing IDs, including the 4 in-flight ones, were run. Concurrency changes speed
+  only; the 12 requests per minute cap was unchanged.
+- **Unchanged.** Code, prompts, grader and settings were not modified (checked against `f6c9d00` before the start and
+  before the resume). No run was dropped or replaced; final state is 400 rows, `run-0001`..`run-0400`, none missing.
+
+### D3: duplicate SDK events, 9 runs, exact copies (2026-11-27)
+- **What happened.** Most likely (inferred from the timestamps and the SDK's behaviour; the timeouts themselves were not
+  logged): during the stall before the freeze, some event sends timed out on the client. The SDK keeps events after a
+  failed send and sends them again, but the server had already stored them. Nine runs have extra copies: `run-0111`, `run-0112`,
+  `run-0116`, `run-0117`, `run-0139`, `run-0145`, `run-0150`, `run-0155`, `run-0156`.
+- **They are exact copies:** same identifier, event, value and event timestamp, collected 1 to 10 seconds apart, all in
+  the minutes before the freeze. No run has conflicting values. The extra rows are 10 `$flag_exposure`, 3
+  `integration_passed` and 7 `tokens_used`.
+- **Raw counts in the Production events table:** 413 exposures, 206 `integration_passed`, 407 `tokens_used`. Collapsing
+  exact copies gives 403, 203 and 400, against 400 runs, 203 passes and 400 token events in `results.csv`.
+- **Effect.** `results.csv` and `analyse.py` do not use the events table, so the reported pass rates are unaffected. The
+  rows were NOT deleted from Flagsmith; the experiment data is as recorded. Whether the Flagsmith dashboard counts
+  identities or events is not verified here; if it counts events, the three duplicated `integration_passed` rows (all on
+  passing runs of the fixed arm) would add 3 to its pass count. No duplicates occurred in any of the four pilots.
+- **Integrity check, as pre-registered** ("Pilot tables matched `results.csv` exactly ... must hold after Production"):
+  it holds on distinct events, apart from D4. It does not hold on raw row counts because of this deviation.
+
+### D4: three double exposures from retried runs (2026-11-27)
+- **What happened.** `run-0175`, `run-0179` and `run-0180` were in flight at the freeze. Their exposures had already been
+  sent (another trial's flush on the shared client delivered them), but they wrote no result. As pre-registered, each was
+  retried under the SAME run ID. The retry got the same variant (assignment is deterministic) and recorded a second
+  exposure with a later timestamp, so each of the three has 2 distinct exposure rows. The exposure value matches the arm in
+  `results.csv` in every case.
+- **Results.** Each of the three has exactly one result, from the retry. The interrupted attempts' outputs were never
+  graded or recorded. `run-0183` was also in flight, but its exposure never left the process, so it has a single exposure.
+- **Selection.** The interruption was a machine freeze, not something about a run's output, so retrying these IDs does not
+  favour either arm. Of the 3: `run-0175` is a control run; `run-0179` and `run-0180` are fixed-arm runs.
+- **After collapsing exact copies, these 3 are the only per-run differences** between the events table and
+  `results.csv`. All 400 identities have an exposure.
 
 ## History: what the pilots found, and why the design changed
 Model for all pilots: Gemini 3.5 Flash Lite. All counts are for the Pilot environment.
