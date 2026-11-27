@@ -33,7 +33,9 @@ TASK_FLAG = "checkout_button"
 CONVERSION = "purchase_completed"
 EXPOSURE = "$flag_exposure"
 SCRIPT_TIMEOUT_S = 60
-POLL_TIMEOUT_S = 30
+# Measured 2026-11-27: 5 good_solution runs, events visible 0.00 s after exit (flush_events() blocks until sent),
+# so max(10 s, 3 x slowest 0.00 s) = 10 s.
+POLL_TIMEOUT_S = 10
 # Only what Python needs to start and find installed packages; no DB password, LLM key or other env keys.
 _PASSTHROUGH = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
                 "HOME", "PYTHONPATH", "COMSPEC")

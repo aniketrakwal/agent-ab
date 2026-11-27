@@ -67,7 +67,8 @@ modified `checkout.py` only."
 - Input: generated `checkout.py`, run ID.
 - Runs it in a temp dir via subprocess (timeout 60 s) with `FLAGSMITH_ENV_KEY` = Sandbox key and a unique
   user ID `grader-<run_id>`.
-- Polls `public.experimentation_sdkexperimentationevent` for up to 30 s.
+- Polls `public.experimentation_sdkexperimentationevent` for up to 10 s (measured: events are visible 0.00 s after
+  exit when flushed, so max(10 s, 3x slowest) = 10 s).
 - PASS only if: script exit code 0 AND an exposure for `checkout_button` exists for that identifier AND a
   `purchase_completed` event exists for that identifier (exact name, case-sensitive).
 - Output `failed_check` one of: `crashed`, `timeout`, `no_exposure`, `no_conversion`, `wrong_event_name`,
