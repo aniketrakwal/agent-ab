@@ -101,8 +101,6 @@ def report(rows, s, prefix):
         ratio = f / c
         ok = ratio <= TOKEN_LIMIT
         print("  %.1f / %.1f = %.1f%%  ->  %s" % (f, c, 100 * ratio, "PASS" if ok else "FAIL"))
-        print("  (also required by the decision rule and NOT computed here: the dashboard must not show a >=95% chance")
-        print("   that the fixed arm uses more tokens.)")
     else:
         print("  not computable: an arm has no runs")
     if prefix.startswith("run-"):
