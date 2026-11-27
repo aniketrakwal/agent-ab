@@ -73,7 +73,7 @@ modified `checkout.py` only."
 - Output `failed_check` one of: `crashed`, `timeout`, `no_exposure`, `no_conversion`, `wrong_event_name`,
   `no_events_at_all`, `-`.
 - Calibrate first: `reference/good_solution.py` must PASS; `reference/bad_no_flush.py`,
-  `reference/bad_event_name.py` and `reference/bad_buffer_one.py` must FAIL with the right reason
+  `reference/bad_event_name.py`, `reference/bad_crash.py` (-> `crashed`) and `reference/bad_buffer_one.py` must FAIL with the right reason
   (`bad_buffer_one.py` -> `no_exposure`; it is a real failure, see FINDINGS.md F1). Use the good solution to learn the exact
   exposure event name stored in the table (`$flag_exposure`).
 
