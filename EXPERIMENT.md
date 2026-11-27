@@ -91,8 +91,9 @@ changes the design, the code, the prompts, the grader or the results.
   "Rules once Production starts".
 
 ### D2: laptop freeze, restart and resume with 2 workers (2026-11-27)
-- **What happened.** Production started at about 16:25 IST with the default `--concurrency 4`. The laptop froze; the last
-  logged LLM request was at 16:39 IST. After the restart, Flagsmith was brought back with `docker compose up -d` (health
+- **What happened.** Production started with the default `--concurrency 4`; the first LLM request was at 16:23:42 IST.
+  The laptop froze; the last logged LLM request before the freeze was at 16:39:29 IST, and the first after the resume was
+  at 17:10:28 IST (a gap of 30 min 59 s). The last request of the run was at 17:30:31 IST. After the restart, Flagsmith was brought back with `docker compose up -d` (health
   check 200, events table intact). `results.csv` was intact: 177 rows (`run-0001`..`run-0178` except `run-0175`), no partial
   line, no duplicate IDs.
 - **In flight at the freeze:** 4 runs (`run-0175`, `run-0179`, `run-0180`, `run-0183`) had made their LLM call but wrote no
