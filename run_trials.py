@@ -28,6 +28,7 @@ load_dotenv(os.path.join(ROOT, ".env"))
 
 FLAG = "agent_prompt"
 VARIANTS = ("control", "with_example")
+DOCS_FILE = {"control": "docs_python.md", "with_example": "docs_python_fixed.md"}  # key with_example = docs fixed
 RESULTS = os.path.join(ROOT, "results.csv")
 FIELDS = ["run_id", "variant", "passed", "failed_check", "tokens", "duration_s"]
 ENVS = {"pilot": ("FLAGSMITH_PILOT_KEY", "pilot"), "production": ("FLAGSMITH_PRODUCTION_KEY", "run")}
@@ -46,8 +47,10 @@ def strip_comments(text):
 def build_prompt(variant, api_url, events_url):
     task = read("task.md").format(api_url=api_url, events_url=events_url)
     source = read("sample_app/checkout.py")
-    prompt = strip_comments(read("prompts/" + variant + ".md")).strip()
-    docs = strip_comments(read("prompts/docs_python.md")).strip()  # same for both variants
+    # Design 3: both arms get the same official prompt (step 7 + warnings). The ONLY difference is the docs file.
+    # `with_example` is just the flag's variation KEY (locked); it now means "docs fixed".
+    prompt = strip_comments(read("prompts/control.md")).strip()
+    docs = strip_comments(read("prompts/" + DOCS_FILE[variant])).strip()
     return (prompt + "\n\n" + docs + "\n\n" + task.strip() + "\n\nCurrent `checkout.py`:\n\n```python\n" + source
             + "```\n")
 
