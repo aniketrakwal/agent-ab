@@ -47,7 +47,9 @@ def build_prompt(variant, api_url, events_url):
     task = read("task.md").format(api_url=api_url, events_url=events_url)
     source = read("sample_app/checkout.py")
     prompt = strip_comments(read("prompts/" + variant + ".md")).strip()
-    return prompt + "\n\n" + task.strip() + "\n\nCurrent `checkout.py`:\n\n```python\n" + source + "```\n"
+    docs = strip_comments(read("prompts/docs_python.md")).strip()  # same for both variants
+    return (prompt + "\n\n" + docs + "\n\n" + task.strip() + "\n\nCurrent `checkout.py`:\n\n```python\n" + source
+            + "```\n")
 
 
 USAGE_LOG = os.path.join(ROOT, "llm_usage.csv")  # one line per HTTP request, 429s included (they may count)
@@ -255,8 +257,10 @@ def main():
     ap.add_argument("--n", type=int, default=1, help="how many run IDs, counting from --start")
     ap.add_argument("--start", type=int, default=1)
     ap.add_argument("--concurrency", type=int, default=4)
+    ap.add_argument("--prefix", help="run ID prefix, e.g. pilot2 (default: pilot / run by --env)")
     a = ap.parse_args()
     key_var, prefix = ENVS[a.env]
+    prefix = a.prefix or prefix
     api_url = os.environ.get("FLAGSMITH_API_URL", "http://localhost:8000/api/v1/")
     events_url = os.environ.get("FLAGSMITH_EVENTS_URL", "http://localhost:8000/api/")
     missing = [v for v in (key_var, "LLM_MODEL", "LLM_API_KEY") if not os.environ.get(v)]
