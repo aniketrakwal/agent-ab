@@ -7,6 +7,7 @@ Resumable: run IDs already in results.csv are skipped. Keys are read from .env a
 import argparse
 import csv
 import os
+import random
 import re
 import sys
 import threading
@@ -46,7 +47,53 @@ def build_prompt(variant, api_url, events_url):
     return prompt + "\n\n" + task.strip() + "\n\nCurrent `checkout.py`:\n\n```python\n" + source + "```\n"
 
 
-def call_llm(prompt):
+USAGE_LOG = os.path.join(ROOT, "llm_usage.csv")  # one line per HTTP request, 429s included (they may count)
+_usage_lock = threading.Lock()
+MAX_RETRIES = 6  # on 429: waits ~2, 4, 8, 16, 32 s (+ jitter), or the server's Retry-After if longer
+
+
+def log_request(run_id, attempt, status, tokens=""):
+    """Append one line to llm_usage.csv (local date and time)."""
+    with _usage_lock:
+        new = not os.path.exists(USAGE_LOG)
+        with open(USAGE_LOG, "a", encoding="utf-8") as f:
+            if new:
+                f.write("timestamp,date,run_id,attempt,status,tokens\n")
+            f.write("%s,%s,%s,%d,%s,%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), time.strftime("%Y-%m-%d"), run_id,
+                                              attempt, status, tokens))
+
+
+def requests_today():
+    if not os.path.exists(USAGE_LOG):
+        return 0
+    today = "," + time.strftime("%Y-%m-%d") + ","
+    with open(USAGE_LOG, encoding="utf-8") as f:
+        return sum(1 for line in f if today in line)
+
+
+def post_with_retry(url, run_id, **kwargs):
+    """httpx.post with exponential backoff on 429. Every attempt is logged. Raises after MAX_RETRIES."""
+    for attempt in range(1, MAX_RETRIES + 1):
+        r = httpx.post(url, timeout=300, **kwargs)
+        log_request(run_id, attempt, r.status_code)
+        if r.status_code != 429:
+            r.raise_for_status()
+            return r
+        if attempt == MAX_RETRIES:
+            break
+        try:
+            retry_after = float(r.headers.get("retry-after", 0))
+        except ValueError:
+            retry_after = 0
+        wait = max(2 ** attempt, retry_after) + random.uniform(0, 1)
+        print("%s: 429 (requests today: %d); retry %d/%d in %.0fs" % (run_id, requests_today(), attempt,
+                                                                       MAX_RETRIES - 1, wait), file=sys.stderr)
+        time.sleep(wait)
+    r.raise_for_status()
+    return r
+
+
+def call_llm(prompt, run_id=""):
     """One call, same model and settings for every run. Returns (text, total_tokens)."""
     provider = os.environ.get("LLM_PROVIDER", "anthropic").lower()
     model, key = os.environ["LLM_MODEL"], os.environ["LLM_API_KEY"]
@@ -58,9 +105,8 @@ def call_llm(prompt):
         body = {"model": model, "max_tokens": max_tokens, "messages": messages}
         if temp:
             body["temperature"] = float(temp)
-        r = httpx.post((base or "https://api.anthropic.com").rstrip("/") + "/v1/messages", json=body, timeout=300,
-                       headers={"x-api-key": key, "anthropic-version": "2023-06-01"})
-        r.raise_for_status()
+        r = post_with_retry((base or "https://api.anthropic.com").rstrip("/") + "/v1/messages", run_id, json=body,
+                            headers={"x-api-key": key, "anthropic-version": "2023-06-01"})
         d = r.json()
         text = "".join(b.get("text", "") for b in d["content"] if b.get("type") == "text")
         return text, d["usage"]["input_tokens"] + d["usage"]["output_tokens"]
@@ -69,9 +115,8 @@ def call_llm(prompt):
                 "messages": messages}
         if temp:
             body["temperature"] = float(temp)
-        r = httpx.post((base or "https://api.openai.com/v1").rstrip("/") + "/chat/completions", json=body, timeout=300,
-                       headers={"Authorization": "Bearer " + key})
-        r.raise_for_status()
+        r = post_with_retry((base or "https://api.openai.com/v1").rstrip("/") + "/chat/completions", run_id,
+                            json=body, headers={"Authorization": "Bearer " + key})
         d = r.json()
         return d["choices"][0]["message"]["content"], d["usage"]["total_tokens"]
     sys.exit("Unknown LLM_PROVIDER " + repr(provider) + " (use anthropic or openai)")
@@ -106,7 +151,7 @@ def trial(client, run_id, api_url, events_url):
     if variant not in VARIANTS:
         raise RuntimeError(run_id + ": flag " + repr(FLAG) + " gave variant " + repr(variant) + "; expected one of "
                            + str(VARIANTS) + ". Is the experiment running in this environment?")
-    text, tokens = call_llm(build_prompt(variant, api_url, events_url))
+    text, tokens = call_llm(build_prompt(variant, api_url, events_url), run_id)
     code = extract_code(text)
     os.makedirs(os.path.join(ROOT, "runs"), exist_ok=True)
     path = os.path.join(ROOT, "runs", run_id + ".py")
@@ -155,6 +200,7 @@ def main():
                     print("%s: ERROR %s: %s" % (run_id, type(e).__name__, e), file=sys.stderr)
     finally:
         client.close()
+    print("LLM requests logged today: %d (see llm_usage.csv)" % requests_today())
     sys.exit(1 if failures else 0)
 
 
