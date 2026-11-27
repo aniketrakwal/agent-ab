@@ -37,11 +37,15 @@ flagsmith.close()
 Python `EventProcessorConfig(max_buffer_items=1)` as the way to send leftover events before a short script exits.
 An agent that follows that advice for a script that tracks an exposure and then an event loses the exposure.
 
+**Back-to-back, 10 more runs (identifiers `bad10-1795754568-1..10`).** Warning printed 10/10; `$flag_exposure`
+arrived 0/10; `purchase_completed` arrived 10/10. Together with the first 3: exposure dropped in 13/13 back-to-back
+runs.
+
 **Timing check (2026-11-27, 3 runs).** Same code as `bad_buffer_one.py` but with `time.sleep(2)` between the
 exposure and `purchase_completed` (identifiers `badsleep-1795731594-1..3`): no warning, and both
 `$flag_exposure` and `purchase_completed` arrived in 3/3 runs. So the loss is a race: with `max_buffer_items=1`,
 the exposure is dropped when the next event is tracked before the sender thread has sent it, which is what
-happens when the two calls are back to back. It is not a bug that always happens. Small samples (3 and 3).
+happens when the two calls are back to back. It is not a bug that always happens. Sample sizes: 13 back-to-back, 3 with the sleep.
 
 ## F2: Events table name
 
