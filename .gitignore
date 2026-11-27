@@ -6,3 +6,4 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 llm_usage.csv
+analysis_*.png
