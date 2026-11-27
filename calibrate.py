@@ -11,6 +11,8 @@ EXPECTED = {
     "bad_event_name": "wrong_event_name",
     "bad_crash": "crashed",
     "bad_no_flush": "no_events_at_all",
+    "bad_timeout": "timeout",
+    "bad_no_conversion": "no_conversion",
 }
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 2
 ts = int(time.time())
