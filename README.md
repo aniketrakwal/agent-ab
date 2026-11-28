@@ -48,6 +48,13 @@ official prompt, `task.md` and `checkout.py`. The fixed note says: use the defau
 `no_events_at_all` means the script exited without sending any event; `no_exposure` means the conversion arrived but the
 exposure was dropped (the SDK race described below); `crashed` is a non-zero exit.
 
+All 197 control programs set `max_buffer_items=1`; none of the 203 fixed programs did. (Counted from the generated
+programs, not from `summary.txt`.)
+
+- Per-run data, all 400 runs: [`results/results_production.csv`](results/results_production.csv)
+- Example control failure (run-0001, `max_buffer_items=1`, no events sent): [`results/examples/control_run-0001_no_events_at_all.py`](results/examples/control_run-0001_no_events_at_all.py)
+- Example fixed pass (run-0002, default buffer, `flush_events()` + `close()`): [`results/examples/fixed_run-0002_passed.py`](results/examples/fixed_run-0002_passed.py)
+
 **Token guardrail** (`tokens_used`, input + output tokens per run)
 
 | Arm | Mean | Median | n |
