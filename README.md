@@ -180,8 +180,9 @@ against `results.csv` after every pilot.
 
 Placeholders, to be filled when they exist:
 - Dashboard screenshots: _TBD_
-- SDK issue (`flagsmith-python-client`): _TBD_
-- Docs PR: _TBD_
+- SDK issue (`flagsmith-python-client`): [Flagsmith/flagsmith-python-client#292](https://github.com/Flagsmith/flagsmith-python-client/issues/292)
+- Docs issue: [Flagsmith/flagsmith#9166](https://github.com/Flagsmith/flagsmith/issues/9166)
+- Docs PR: [Flagsmith/flagsmith#9167](https://github.com/Flagsmith/flagsmith/pull/9167)
 - Demo video: _TBD_
 
 ## How to reproduce
