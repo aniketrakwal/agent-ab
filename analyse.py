@@ -190,7 +190,7 @@ def main():
     report(rows, s, a.prefix)
     png = a.png or os.path.join(ROOT, "analysis_%s.png" % a.prefix.strip("-_ "))
     chart(rows, s, a.prefix, png)
-    print("\nChart saved: " + png)
+    print("\nChart saved: " + os.path.relpath(png, ROOT).replace(os.sep, "/"))
 
 
 if __name__ == "__main__":

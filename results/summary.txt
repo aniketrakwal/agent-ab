@@ -22,4 +22,4 @@ Arm split (expected about 50/50; Flagsmith's sample ratio check is the official 
 4. Token check: fixed arm's mean tokens <= 110% of control's mean
   1670.7 / 1616.3 = 103.4%  ->  PASS
 
-Chart saved: C:\Users\anike\OneDrive\Desktop\flagsmith\agent-ab\analysis_run.png
+Chart saved: analysis_run.png
