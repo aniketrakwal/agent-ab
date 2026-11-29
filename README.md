@@ -64,10 +64,25 @@ programs, not from `summary.txt`.)
 
 Pre-registered check: the fixed arm's mean tokens must be at most 110% of control's. 1670.7 / 1616.3 = **103.4%, PASS**.
 
-**Flagsmith dashboard (the official result).** Chance to beat control, credible interval and the sample ratio check:
-_screenshots and numbers TBD, to be added from the dashboard._ The pre-registered decision rule needs the dashboard to show
-a 95% or higher chance that the fixed docs beat control on `integration_passed`, plus the token check above, so the final
-roll-out decision is _pending the dashboard_.
+**Flagsmith dashboard (the official result).** Screenshot of the Production experiment page, taken on 2026-11-29 (the
+page itself says "As of 29 Nov 2026, 11:26 UTC"): [`results/dashboard_production.png`](results/dashboard_production.png).
+
+| What the dashboard shows | Control | with_example key (docs fixed) |
+|---|---|---|
+| Users enrolled (exposures) | 197 | 203 |
+| Occurrence rate, `integration_passed` | 0.0% | 100.0% |
+| Delta, credible interval (95%), win probability | baseline | "Collecting data…", no value shown |
+
+The exposure counts and rates match `results/summary.txt`. **The dashboard did not produce a chance to beat control, a
+credible interval or a lift:** it reports "Collecting data" and shows "Chance to be best" and "Lift vs control" as "—".
+We did not find out why (control has zero conversions; we have not tested whether that is the reason). The sample ratio
+check is not shown on this page, so we have no value to report for it; the 197 / 203 split is the only evidence of the
+arm balance, and it is the local count above. The experiment is still **Running** in Flagsmith, at 50% / 50%.
+
+The pre-registered decision rule needs the dashboard to show a 95% or higher chance that the fixed docs beat control on
+`integration_passed`, plus the token check above. The dashboard cannot show that number, so the first condition **cannot
+be evaluated as pre-registered** and the roll-out decision stays _open_. The result above rests on the local grader
+counts, not on a dashboard probability.
 
 **Pre-registration and deviations.** The hypothesis, design, decision rule and analysis plan are in
 [EXPERIMENT.md](EXPERIMENT.md), and it also records every deviation (the token guardrail change D1; the laptop freeze and
@@ -179,7 +194,7 @@ against `results.csv` after every pilot.
 ## Links
 
 Placeholders, to be filled when they exist:
-- Dashboard screenshots: _TBD_
+- Dashboard screenshot (Production experiment page): [`results/dashboard_production.png`](results/dashboard_production.png)
 - SDK issue (`flagsmith-python-client`): [Flagsmith/flagsmith-python-client#292](https://github.com/Flagsmith/flagsmith-python-client/issues/292)
 - Docs issue: [Flagsmith/flagsmith#9166](https://github.com/Flagsmith/flagsmith/issues/9166)
 - Docs PR: [Flagsmith/flagsmith#9167](https://github.com/Flagsmith/flagsmith/pull/9167)
