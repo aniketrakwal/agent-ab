@@ -1,7 +1,8 @@
 # Experiment: does fixing one docs note make agents deliver Flagsmith events correctly?
 
-> **Pre-registration. FINAL DRAFT for review, NOT committed.** Commit this file before the Production run starts
-> (PROJECT_SPEC.md Rules). Nothing below changes once the Production run starts.
+> **Pre-registration**, committed as `d84b442` (2026-11-27 13:40:19 IST) before the Production run started. Changes made
+> after that commit are listed under Deviations: D1 (a rule change, before the Production run) and D2 to D4 (notes on
+> the execution, after it).
 
 ## Hypothesis
 When an AI coding agent is given Flagsmith's Python docs, the docs' recommendation `max_buffer_items=1` for short
